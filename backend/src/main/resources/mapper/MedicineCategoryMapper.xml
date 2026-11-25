@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medicine.system.mapper.MedicineCategoryMapper">
+
+    <select id="findAll" resultType="com.medicine.system.entity.MedicineCategory">
+        SELECT * FROM medicine_category ORDER BY sort_order
+    </select>
+
+    <select id="findById" resultType="com.medicine.system.entity.MedicineCategory">
+        SELECT * FROM medicine_category WHERE id = #{id}
+    </select>
+
+    <select id="findList" resultType="com.medicine.system.entity.MedicineCategory">
+        SELECT * FROM medicine_category
+        <where>
+            <if test="categoryName != null and categoryName != ''">
+                AND category_name LIKE CONCAT('%', #{categoryName}, '%')
+            </if>
+        </where>
+        ORDER BY sort_order
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO medicine_category (category_name, parent_id, sort_order, status, create_time)
+        VALUES (#{categoryName}, #{parentId}, #{sortOrder}, #{status}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE medicine_category
+        <set>
+            <if test="categoryName != null">category_name = #{categoryName},</if>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM medicine_category WHERE id = #{id}
+    </delete>
+
+    <select id="countMedicineByCategory" resultType="java.util.Map">
+        SELECT c.category_name AS name, COUNT(m.id) AS value
+        FROM medicine_category c
+        LEFT JOIN medicine m ON c.id = m.category_id
+        WHERE c.parent_id = 0
+        GROUP BY c.id, c.category_name
+    </select>
+</mapper>

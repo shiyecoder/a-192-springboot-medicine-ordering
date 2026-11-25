@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medicine.system.mapper.MedicineMapper">
+
+    <select id="findList" resultType="com.medicine.system.entity.Medicine">
+        SELECT m.*, c.category_name, mi.company_name AS merchant_name
+        FROM medicine m
+        LEFT JOIN medicine_category c ON m.category_id = c.id
+        LEFT JOIN merchant_info mi ON m.merchant_id = mi.user_id
+        <where>
+            <if test="medicineName != null and medicineName != ''">
+                AND m.medicine_name LIKE CONCAT('%', #{medicineName}, '%')
+            </if>
+            <if test="categoryId != null">
+                AND m.category_id = #{categoryId}
+            </if>
+            <if test="merchantId != null">
+                AND m.merchant_id = #{merchantId}
+            </if>
+            <if test="status != null">
+                AND m.status = #{status}
+            </if>
+        </where>
+        ORDER BY m.create_time DESC
+    </select>
+
+    <select id="findById" resultType="com.medicine.system.entity.Medicine">
+        SELECT m.*, c.category_name, mi.company_name AS merchant_name
+        FROM medicine m
+        LEFT JOIN medicine_category c ON m.category_id = c.id
+        LEFT JOIN merchant_info mi ON m.merchant_id = mi.user_id
+        WHERE m.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO medicine (medicine_name, category_id, merchant_id, description, efficacy, specification, unit,
+                              price, wholesale_price, stock, stock_warning, image, manufacturer, approval_number, status, sales, create_time)
+        VALUES (#{medicineName}, #{categoryId}, #{merchantId}, #{description}, #{efficacy}, #{specification}, #{unit},
+                #{price}, #{wholesalePrice}, #{stock}, #{stockWarning}, #{image}, #{manufacturer}, #{approvalNumber}, #{status}, 0, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE medicine
+        <set>
+            <if test="medicineName != null">medicine_name = #{medicineName},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="efficacy != null">efficacy = #{efficacy},</if>
+            <if test="specification != null">specification = #{specification},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="wholesalePrice != null">wholesale_price = #{wholesalePrice},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="stockWarning != null">stock_warning = #{stockWarning},</if>
+            <if test="image != null">image = #{image},</if>
+            <if test="manufacturer != null">manufacturer = #{manufacturer},</if>
+            <if test="approvalNumber != null">approval_number = #{approvalNumber},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM medicine WHERE id = #{id}
+    </delete>
+
+    <update id="updateStock">
+        UPDATE medicine SET stock = #{stock}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="addSales">
+        UPDATE medicine SET sales = sales + #{quantity}, stock = stock - #{quantity}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM medicine
+    </select>
+
+    <select id="findOnSale" resultType="com.medicine.system.entity.Medicine">
+        SELECT m.*, c.category_name, mi.company_name AS merchant_name
+        FROM medicine m
+        LEFT JOIN medicine_category c ON m.category_id = c.id
+        LEFT JOIN merchant_info mi ON m.merchant_id = mi.user_id
+        WHERE m.status = 1
+        <if test="medicineName != null and medicineName != ''">
+            AND m.medicine_name LIKE CONCAT('%', #{medicineName}, '%')
+        </if>
+        <if test="categoryId != null">
+            AND m.category_id = #{categoryId}
+        </if>
+        <if test="efficacy != null and efficacy != ''">
+            AND m.efficacy LIKE CONCAT('%', #{efficacy}, '%')
+        </if>
+        ORDER BY m.sales DESC
+    </select>
+
+    <select id="findTopSales" resultType="com.medicine.system.entity.Medicine">
+        SELECT * FROM medicine WHERE status = 1 ORDER BY sales DESC LIMIT #{limit}
+    </select>
+
+    <select id="countByMerchant" resultType="java.util.Map">
+        SELECT mi.company_name AS name, COUNT(m.id) AS value
+        FROM merchant_info mi
+        LEFT JOIN medicine m ON mi.user_id = m.merchant_id
+        GROUP BY mi.user_id, mi.company_name
+    </select>
+</mapper>

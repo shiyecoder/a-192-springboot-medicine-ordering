@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medicine.system.mapper.PromotionMapper">
+
+    <select id="findList" resultType="com.medicine.system.entity.Promotion">
+        SELECT p.*, m.medicine_name AS medicineName
+        FROM promotion p
+        LEFT JOIN medicine m ON p.medicine_id = m.id
+        <where>
+            <if test="title != null and title != ''">AND p.title LIKE CONCAT('%', #{title}, '%')</if>
+            <if test="status != null">AND p.status = #{status}</if>
+        </where>
+        ORDER BY p.create_time DESC
+    </select>
+
+    <select id="findById" resultType="com.medicine.system.entity.Promotion">
+        SELECT p.*, m.medicine_name AS medicineName
+        FROM promotion p
+        LEFT JOIN medicine m ON p.medicine_id = m.id
+        WHERE p.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO promotion (title, description, discount_rate, medicine_id, start_time, end_time, status, create_time)
+        VALUES (#{title}, #{description}, #{discountRate}, #{medicineId}, #{startTime}, #{endTime}, #{status}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE promotion
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="discountRate != null">discount_rate = #{discountRate},</if>
+            medicine_id = #{medicineId},
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM promotion WHERE id = #{id}
+    </delete>
+
+    <select id="findActive" resultType="com.medicine.system.entity.Promotion">
+        SELECT p.*, m.medicine_name AS medicineName
+        FROM promotion p
+        LEFT JOIN medicine m ON p.medicine_id = m.id
+        WHERE p.status = 1 AND p.start_time &lt;= NOW() AND p.end_time &gt;= NOW()
+        ORDER BY p.create_time DESC
+    </select>
+
+    <!-- 查询某药品当前有效的最优折扣（折扣率最小=折扣力度最大），同时匹配指定药品或全场通用 -->
+    <select id="findActiveByMedicineId" resultType="com.medicine.system.entity.Promotion">
+        SELECT * FROM promotion
+        WHERE status = 1 AND start_time &lt;= NOW() AND end_time &gt;= NOW()
+          AND (medicine_id = #{medicineId} OR medicine_id IS NULL)
+        ORDER BY discount_rate ASC
+        LIMIT 1
+    </select>
+
+    <!-- 批量查询多个药品的有效活动 -->
+    <select id="findActiveByMedicineIds" resultType="com.medicine.system.entity.Promotion">
+        SELECT * FROM promotion
+        WHERE status = 1 AND start_time &lt;= NOW() AND end_time &gt;= NOW()
+          AND (medicine_id IN
+            <foreach collection="medicineIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+            OR medicine_id IS NULL)
+        ORDER BY discount_rate ASC
+    </select>
+</mapper>

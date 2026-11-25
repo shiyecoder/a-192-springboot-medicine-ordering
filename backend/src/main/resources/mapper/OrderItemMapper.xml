@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medicine.system.mapper.OrderItemMapper">
+
+    <select id="findByOrderId" resultType="com.medicine.system.entity.OrderItem">
+        SELECT * FROM order_item WHERE order_id = #{orderId}
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO order_item (order_id, medicine_id, medicine_name, medicine_image, price, quantity, total_price, create_time) VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.orderId}, #{item.medicineId}, #{item.medicineName}, #{item.medicineImage}, #{item.price}, #{item.quantity}, #{item.totalPrice}, NOW())
+        </foreach>
+    </insert>
+
+    <delete id="deleteByOrderId">
+        DELETE FROM order_item WHERE order_id = #{orderId}
+    </delete>
+</mapper>

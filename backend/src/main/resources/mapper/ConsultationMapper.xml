@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medicine.system.mapper.ConsultationMapper">
+
+    <select id="findList" resultType="com.medicine.system.entity.Consultation">
+        SELECT c.*, u.username, ru.username AS reply_username
+        FROM consultation c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user ru ON c.reply_user_id = ru.id
+        <where>
+            <if test="userId != null">AND c.user_id = #{userId}</if>
+            <if test="status != null">AND c.status = #{status}</if>
+            <if test="title != null and title != ''">AND c.title LIKE CONCAT('%', #{title}, '%')</if>
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <select id="findById" resultType="com.medicine.system.entity.Consultation">
+        SELECT c.*, u.username, ru.username AS reply_username
+        FROM consultation c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user ru ON c.reply_user_id = ru.id
+        WHERE c.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO consultation (user_id, title, content, status, create_time)
+        VALUES (#{userId}, #{title}, #{content}, 0, NOW())
+    </insert>
+
+    <update id="audit">
+        UPDATE consultation SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="reply">
+        UPDATE consultation SET reply_content = #{replyContent}, reply_user_id = #{replyUserId}, status = 2, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM consultation WHERE id = #{id}
+    </delete>
+</mapper>
